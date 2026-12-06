@@ -1,3 +1,72 @@
+**🌐 Language:** [🇬🇧 English](#-english) | [🇷🇺 Русский](#-русский)
+
+## 🇬🇧 English
+
+# 🎞️ v1ab – Smart AV1 Video Compressor
+
+![Platform](https://shields.io/badge/Windows-10%2F11-blue?logo=windows) ![Codec](https://shields.io/badge/Codec-AV1-brightgreen) ![License](https://shields.io/badge/License-MIT-yellow.svg)
+
+**v1ab** is a smart C# console shell on top of `ab-av1` and `FFmpeg`, designed to automatically compress video into the modern **AV1** codec without manually selecting settings and losing visual quality.
+
+---
+
+## ✨ Features implemented and how they work
+
+### 1. 🧠 Smart engine selection (GPU vs CPU)
+The program does not force the user to understand the console flags of encoders. Before starting work, it analyzes the resolution (FullHD, 2K, 4K) and duration of each file, predicts the processing time and selects the optimal tool:
+* **NVIDIA NVENC AV1 (`av1_nvenc`)** - used for long videos and high resolution (2K/4K). Compresses video several times faster using a video card (RTX 4000+).
+* **SVT-AV1 (`libsvtav1`)** is a software codec on the processor. Gives the maximum compression ratio (15–25% less file weight), ideal for short videos or systems without AV1 hardware.
+* **Three operating modes to choose from:**
+  * `Auto` - the program itself decides what is more profitable for each file in the queue.
+  * `Speed` - forcefully sends all files to the video card.
+  * `Quality` - forcibly compresses everything on the processor for the sake of the minimum size.
+
+### 2. 🎯 Automatic selection of quality based on the VMAF metric
+Instead of static presets (which blur the picture on some videos and create giant files on others), the utility uses the **VMAF** perceptual metric from Netflix:
+* Control samples are cut from the video, on which the algorithm uses the binary search method to find the ideal compression factor (`CRF`).
+* Target threshold is set to **VMAF 94–95** - the image remains visually indistinguishable from the original while reducing the file weight by **70–80%**.
+
+### 3. 🔊 Smart compatibility of audio tracks (`.mkv` and `.mp4`)
+* By default, the audio track is copied without compression (`-c:a copy`), maintaining 100% of the original quality.
+* If the user has selected the **`.mp4`** container, the program checks the audio codec in advance: compatible formats (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) are copied directly, and incompatible ones (`PCM`, `FLAC`, `Vorbis`) are automatically recoded to `AAC`.
+
+### 4. 📂 Batch processing and Drag-and-Drop
+* Supports dragging and dropping a single file, a group of files, or an entire folder (including all nested subfolders) directly onto the `v1ab.exe` icon.
+* Automatically skips already compressed files (`*_compressed`), protecting the library from re-encoding.
+
+### 5. 📊 Interactive TUI interface and analytics
+* **Processing plan:** Before starting, displays a table with a list of all found files, their resolution, duration, audio codec and selected engine.
+* **Hybrid progress bar:** Combines a smooth time prediction timer with real data from the encoder logs, displaying the current stage (`Quality selection` -> `Encoding`).
+* **Safe replacement of sources:** At the user's request, deletes the originals **only after** successful verification of the output file and renames the compressed video to the original name.
+* **Final summary:** At the end of the work, it shows a table with the exact size of “Before”, “After” and the total amount of space saved.
+* **Clean logging:** All technical output of `FFmpeg` and `ab-av1` is written to the `latest.log` file (overwritten on every run), without cluttering the terminal screen.
+
+---
+
+## 🗺️ Roadmap
+- [x] Automatic selection of CRF based on the VMAF metric
+- [x] GPU/CPU load balancing
+- [ ] Auto-detection of NVENC AV1 support on any PC
+- [ ] Support for command line arguments (CLI flags)
+- [ ] Ability to adjust the level of compression quality (VMAF)
+
+---
+
+## 🚀 How to use
+
+1. **Launch via Drag-and-Drop (recommended):**
+   Drag the desired video files or video folder with the mouse directly to `v1ab.exe`.
+2. **Launch by double click:**
+   Run `v1ab.exe` and paste the path to the file or folder into the console.
+3. Use the arrow keys on your keyboard to select:
+   * Compression mode (`Auto`, `Speed` or `Quality`).
+   * Output container (`.mkv` or `.mp4`).
+   * Whether to delete source files after successful compression (`y/n`).
+4. Check the plan table and press any key to start.
+
+## 🇷🇺 Русский
+*(⬆️ [Back to English](#-english))*
+
 # 🎞️ v1ab — Smart AV1 Video Compressor
 
 ![Platform](https://shields.io/badge/Windows-10%2F11-blue?logo=windows) ![Codec](https://shields.io/badge/Codec-AV1-brightgreen) ![License](https://shields.io/badge/License-MIT-yellow.svg)
