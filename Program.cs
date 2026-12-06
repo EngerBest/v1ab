@@ -108,6 +108,8 @@ namespace v1ab
                 string[] userPath = [(Console.ReadLine() ?? "").Trim('"')];
 
                 AddFiles(userPath, result);
+
+                Console.Clear();
             }
 
             return result;
@@ -225,6 +227,17 @@ namespace v1ab
 
             foreach (var res in results)
             {
+                if (res.IsSkipped)
+                {
+                    table.AddRow(
+                        res.FileName.EscapeMarkup(),
+                        FormatSize(res.OldSize),
+                        "[yellow]Skipped (Optimal)[/]",
+                        "[dim]0.0 MB (0.0%)[/]"
+                    );
+                    continue;
+                }
+
                 if (!res.Success)
                 {
                     table.AddRow(res.FileName.EscapeMarkup(), FormatSize(res.OldSize), "[red]Error[/]", "-");

@@ -5,7 +5,7 @@ using Spectre.Console;
 
 namespace v1ab
 {
-    public record EncodeResult(string FileName, long OldSize, long NewSize, bool Success);
+    public record EncodeResult(string FileName, long OldSize, long NewSize, bool Success, bool IsSkipped = false);
 
     public class EncoderRunner(string toolsDir)
     {
@@ -59,6 +59,7 @@ namespace v1ab
             string abAv1Dir = Path.Combine(_toolsDir, "ab-av1");
             startInfo.EnvironmentVariables["PATH"] = $"{ffmpegDir};{abAv1Dir};" + Environment.GetEnvironmentVariable("PATH");
             bool transcodeAudio = NeedsAudioTranscode(info, outputPath);
+            bool alreadyOptimal = false;
 
             string audioFlag = transcodeAudio ? "--acodec aac" : "";
             startInfo.FileName = Path.Combine(abAv1Dir, "ab-av1.exe");
@@ -66,7 +67,7 @@ namespace v1ab
             if (useGpu)
                 startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e av1_nvenc --preset p6 --min-vmaf 94 --min-crf 22 {audioFlag}".Trim();
             else
-                startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e libsvtav1 --preset 8 --min-vmaf 95 {audioFlag}".Trim();
+                startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e libsvtav1 --preset 8 --min-vmaf 95 --max-crf 63 {audioFlag}".Trim();
 
             // Regex for searching numbers with a percentage, for example: "45%" or "45.5%"
             var percentRegex = new Regex(@"(\d+(?:\.\d+)?)%");
@@ -80,6 +81,9 @@ namespace v1ab
                 {
                     logWriter.WriteLine(line);
                 }
+
+                if (line.Contains("Failed to find a suitable crf", StringComparison.OrdinalIgnoreCase))
+                    alreadyOptimal = true;
 
                 var match = percentRegex.Match(line);
                 if (match.Success && double.TryParse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out double percent))
@@ -135,6 +139,11 @@ namespace v1ab
                 progressTask.Value = 100;
                 progressTask.Description = $"[green]Done![/] {taskTitle}";
             }
+            else if (alreadyOptimal)
+            {
+                progressTask.Value = 100;
+                progressTask.Description = $"[yellow]Skipped (Optimal)[/] {taskTitle}";
+            }
             else
                 progressTask.Description = $"[red]Failed![/] {taskTitle}";
 
@@ -160,7 +169,7 @@ namespace v1ab
                 }
             }
 
-            return new EncodeResult(Path.GetFileName(info.FilePath), info.SizeBytes, newSize, success);
+            return new EncodeResult(Path.GetFileName(info.FilePath), info.SizeBytes, newSize, success, alreadyOptimal);
         }
 
         private static bool NeedsAudioTranscode(VideoInfo info, string outputPath)
