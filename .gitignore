@@ -1,0 +1,12 @@
+# Visual Studio service folders and .NET assemblies
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Program operation logs
+latest.log
+
+# Heavy external binaries (we only put them in GitHub Releases)
+tools/
