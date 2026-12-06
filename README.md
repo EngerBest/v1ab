@@ -64,6 +64,13 @@ Instead of static presets (which blur the picture on some videos and create gian
    * Whether to delete source files after successful compression (`y/n`).
 4. Check the plan table and press any key to start.
 
+---
+
+## 🧪 Beta Testers
+Thanks for your help in testing and finding bugs:
+* [@arseniy-debug](https://github.com/arseniy-debug)
+* [@fydg2901-maker](https://github.com/fydg2901-maker)
+
 ## 🇷🇺 Русский
 *(⬆️ [Back to English](#-english))*
 
@@ -128,3 +135,10 @@ Instead of static presets (which blur the picture on some videos and create gian
    * Выходной контейнер (`.mkv` или `.mp4`).
    * Нужно ли удалить исходные файлы после успешного сжатия (`y/n`).
 4. Проверьте таблицу плана и нажмите любую клавишу для старта.
+
+---
+
+## 🧪 Бета-тестеры
+Спасибо за помощь в тестировании и поиске ошибок:
+* [@arseniy-debug](https://github.com/arseniy-debug)
+* [@fydg2901-maker](https://github.com/fydg2901-maker)
