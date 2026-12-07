@@ -10,3 +10,6 @@ latest.log
 
 # Heavy external binaries (we only put them in GitHub Releases)
 tools/
+
+# My ideas .excalidraw file
+ideas.excalidraw
