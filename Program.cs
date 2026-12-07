@@ -1,4 +1,5 @@
 ﻿using Spectre.Console;
+using Spectre.Console.Rendering;
 using FFMpegCore;
 using System.Text;
 
@@ -27,11 +28,12 @@ namespace v1ab
                 return;
             }
 
-            List<(VideoInfo Info, bool UseGpu)> plan = [];
+            List<PlanItem> plan = [];
 
             // Ask the user the operating mode through a beautiful menu
-            EncodeMode selectedMode = MenuUtils.AskUserForMode();
-            string outputExt = MenuUtils.AskUserForFormat();
+            EncodeMode selectedMode = MenuUtils.AskMode();
+            QualityLevel qualityLevel = MenuUtils.AskQuality();
+            string outputExt = MenuUtils.AskFormat();
             bool deleteSrc = MenuUtils.AskDeleteSource();
             AnsiConsole.Clear();
 
@@ -47,15 +49,33 @@ namespace v1ab
                 VideoInfo info = await VideoAnalyzer.AnalyzeAsync(file);
 
                 // Deciding: video card or processor
-                bool useGpu = DecisionEngine.ShouldUseGpu(info, selectedMode);
+                bool useGpu = DecisionEngine.ShouldUseGpu(info, selectedMode, qualityLevel);
 
-                plan.Add((info, useGpu));
+                plan.Add(new PlanItem(info, useGpu, qualityLevel));
             }
 
             // Show the user a summary table BEFORE encoding starts
-            MenuUtils.ShowPlan(plan);
+            MenuUtils.ShowPlan(plan, qualityLevel);
 
-            Console.Write("Press any key to continue... "); Console.ReadKey();
+            while (AnsiConsole.Confirm("Do you want to [yellow]override quality[/] for specific files?", defaultValue: false))
+            {
+                var selectedItems = MenuUtils.SelectToOverride(plan);
+
+                if (selectedItems.Count > 0)
+                {
+                    QualityLevel newQuality = MenuUtils.AskQuality();
+
+                    foreach (var item in selectedItems)
+                    {
+                        item.Quality = newQuality;
+                        // Recalculate the GPU/CPU selection, since compression time depends on the new quality!
+                        item.UseGpu = DecisionEngine.ShouldUseGpu(item.Info, selectedMode, newQuality);
+                    }
+                }
+
+                AnsiConsole.Clear();
+                MenuUtils.ShowPlan(plan, qualityLevel);
+            }
 
             List<EncodeResult> results = [];
 
@@ -66,25 +86,26 @@ namespace v1ab
                     new ProgressBarColumn(),                                  // The progress bar itself
                     new PercentageColumn(),                                   // Percentage (0% - 100%)
                     new ElapsedTimeColumn(),                                  // How much time has passed
+                    new LabeledRemainingTimeColumn(), // <-- Built-in calculation of the remaining time (00:02:15)
                     new SpinnerColumn()                                       // Beautiful spinning indicator
                 ])
                 .StartAsync(async ctx =>
                 {
 
-                    foreach (var (info, useGpu) in plan)
+                    foreach (var item in plan)
                     {
-                        string fileName = Path.GetFileName(info.FilePath).EscapeMarkup();
-                        string modeTag = useGpu ? "[cyan]GPU[/]" : "[green]CPU[/]";
+                        string fileName = Path.GetFileName(item.Info.FilePath).EscapeMarkup();
+                        string modeTag = item.UseGpu ? "[cyan]GPU[/]" : "[green]CPU[/]";
 
                         // Create a progress bar line for the current file
                         var task = ctx.AddTask($"{modeTag} {fileName}");
 
                         string outFile = Path.Combine(
-                            Path.GetDirectoryName(info.FilePath)!,
-                            Path.GetFileNameWithoutExtension(info.FilePath) + "_compressed" + outputExt
+                            Path.GetDirectoryName(item.Info.FilePath)!,
+                            Path.GetFileNameWithoutExtension(item.Info.FilePath) + "_compressed" + outputExt
                         );
 
-                        var res = await runner.RunAsync(info, outFile, useGpu, task, task.Description, deleteSrc);
+                        var res = await runner.RunAsync(item.Info, outFile, item.UseGpu, task, task.Description, deleteSrc, item.Quality);
                         results.Add(res);
                     }
 
@@ -147,7 +168,7 @@ namespace v1ab
 
     public static class MenuUtils
     {
-        public static EncodeMode AskUserForMode()
+        public static EncodeMode AskMode()
         {
             var choice = AnsiConsole.Prompt(
                 new SelectionPrompt<string>()
@@ -168,7 +189,7 @@ namespace v1ab
             };
         }
 
-        public static string AskUserForFormat()
+        public static string AskFormat()
         {
             var choice = AnsiConsole.Prompt(
                 new SelectionPrompt<string>()
@@ -182,7 +203,28 @@ namespace v1ab
             return choice.StartsWith(".mp4") ? ".mp4" : ".mkv";
         }
 
-        public static void ShowPlan(List<(VideoInfo Info, bool UseGpu)> tasks)
+        public static QualityLevel AskQuality()
+        {
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("Select [green]target quality[/]:")
+                    .AddChoices(
+                    [
+                        "High (VMAF 95 - YouTube / Visually lossless)",
+                        "Balanced (VMAF 92 - Archive / Best size/quality ratio)",
+                        "Compact (VMAF 88 - Limited space / Maximum compression)"
+                    ]));
+
+            return choice switch
+            {
+                "High (VMAF 95 - YouTube / Visually lossless)" => QualityLevel.High,
+                "Balanced (VMAF 92 - Archive / Best size/quality ratio)" => QualityLevel.Balanced,
+                "Compact (VMAF 88 - Limited space / Maximum compression)" => QualityLevel.Compact,
+                _ => QualityLevel.High
+            };
+        }
+
+        public static void ShowPlan(List<PlanItem> tasks, QualityLevel defaultQuality)
         {
             var table = new Table()
                 .Border(TableBorder.Rounded)
@@ -194,19 +236,23 @@ namespace v1ab
             table.AddColumn("Duration");
             table.AddColumn("Engine");
             table.AddColumn("Audio Codec");
+            table.AddColumn("Quality");
 
             // Fill in the lines
-            foreach (var (info, useGpu) in tasks)
+            foreach (var item in tasks)
             {
-                string fileName = Path.GetFileName(info.FilePath).EscapeMarkup();
-                string resolution = $"{info.Width}x{info.Height}";
-                string duration = info.Duration.ToString(@"hh\:mm\:ss");
-                string engine = useGpu
+                string fileName = Path.GetFileName(item.Info.FilePath).EscapeMarkup();
+                string resolution = $"{item.Info.Width}x{item.Info.Height}";
+                string duration = item.Info.Duration.ToString(@"hh\:mm\:ss");
+                string engine = item.UseGpu
                     ? "[cyan]GPU (NVENC AV1)[/]"
                     : "[green]CPU (SVT-AV1)[/]";
-                string audioCodec = info.AudioCodec;
+                string audioCodec = item.Info.AudioCodec;
+                string qualityText = item.Quality == defaultQuality
+                    ? $"{item.Quality} ({(int)item.Quality})"
+                    : $"[yellow]{item.Quality} ({(int)item.Quality}) *[/]";
 
-                table.AddRow(fileName, resolution, duration, engine, audioCodec);
+                table.AddRow(fileName, resolution, duration, engine, audioCodec, qualityText);
             }
 
             // Draw to the console
@@ -279,6 +325,17 @@ namespace v1ab
             AnsiConsole.Write(table);
         }
 
+        public static List<PlanItem> SelectToOverride(List<PlanItem> plan)
+        {
+            return AnsiConsole.Prompt(
+                new MultiSelectionPrompt<PlanItem>()
+                    .Title("Select files to [yellow]override quality[/] ([grey]Space to toggle, Enter to confirm[/]):")
+                    .NotRequired() // Allows to press Enter without selecting anything
+                    .InstructionsText("[grey](Press [blue]<space>[/] to select a file, [green]<enter>[/] to accept)[/]")
+                    .UseConverter(item => $"{Path.GetFileName(item.Info.FilePath).EscapeMarkup()} [dim](Current: {item.Quality})[/]")
+                    .AddChoices(plan));
+        }
+
         private static string FormatSize(long bytes)
         {
             double mb = bytes / (1024.0 * 1024.0);
@@ -291,6 +348,23 @@ namespace v1ab
                 "Delete [red]source files[/] after successful compression?",
                 defaultValue: false // Default is "No" to avoid accidentally pressing Enter
             );
+        }
+    }
+
+    public sealed class LabeledRemainingTimeColumn : ProgressColumn
+    {
+        public override IRenderable Render(RenderOptions options, ProgressTask task, TimeSpan deltaTime)
+        {
+            var remaining = task.RemainingTime;
+
+            if (remaining == null || remaining.Value < TimeSpan.Zero)
+                return new Markup("[grey]eta --:--[/]");
+
+            string timeText = remaining.Value.TotalHours >= 1
+                ? remaining.Value.ToString(@"hh\:mm\:ss")
+                : remaining.Value.ToString(@"mm\:ss");
+
+            return new Markup($"[grey]eta {timeText}[/]");
         }
     }
 }
