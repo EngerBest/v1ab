@@ -25,7 +25,7 @@ namespace v1ab
                 // GitHub API requires a User-Agent header
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("v1ab-updater");
 
-                string url = $"https://github.com/{RepoOwner}/{RepoName}/releases/latest";
+                string url = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
                 string json = await http.GetStringAsync(url);
 
                 using var doc = JsonDocument.Parse(json);
@@ -61,6 +61,52 @@ namespace v1ab
                 // Ask the user
                 if (!AnsiConsole.Confirm($"[yellow]New version v{latestVersion} is available![/] Update now?", defaultValue: true))
                     return;
+
+                string tempNewExe = currentExePath + ".new";
+
+                await AnsiConsole.Progress()
+                    .Columns(
+                    [
+                        new TaskDescriptionColumn(),
+                        new ProgressBarColumn(),
+                        new PercentageColumn(),
+                        new DownloadedColumn(),    // Will show: 5.2 / 15.4 MB
+                        new TransferSpeedColumn(), // Will show the speed: 4.5 MB/s
+                        new SpinnerColumn()
+                    ])
+                    .StartAsync(async ctx =>
+                    {
+                        var task = ctx.AddTask($"[cyan]Downloading v{latestVersion}[/]");
+
+                        using var downloadClient = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+                        downloadClient.DefaultRequestHeaders.UserAgent.ParseAdd("v1ab-updater");
+
+                        // We request only the headers to immediately find out the file size
+                        using var response = await downloadClient.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);
+                        response.EnsureSuccessStatusCode();
+
+                        // Set the maximum value of the scale equal to the file size in bytes
+                        task.MaxValue = response.Content.Headers.ContentLength ?? 15_000_000;
+
+                        await using var contentStream = await response.Content.ReadAsStreamAsync();
+                        await using var fileStream = new FileStream(tempNewExe, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
+
+                        byte[] buffer = new byte[8192];
+                        int bytesRead;
+
+                        while ((bytesRead = await contentStream.ReadAsync(buffer)) > 0)
+                        {
+                            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead));
+                            task.Increment(bytesRead); // Shift the scale exactly by the number of bytes downloaded
+                        }
+
+                        task.Value = task.MaxValue;
+                        task.StopTask();
+                    });
+
+                // Replacing the running .exe
+                File.Move(currentExePath, oldExePath, overwrite: true);
+                File.Move(tempNewExe, currentExePath, overwrite: true);
 
                 AnsiConsole.MarkupLine("[green]Updated successfully! Restarting...[/]");
 
