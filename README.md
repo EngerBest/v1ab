@@ -41,6 +41,10 @@ Instead of static presets (which blur the picture on some videos and create gian
 * **Final summary:** At the end of the work, it shows a table with the exact size of “Before”, “After” and the total amount of space saved.
 * **Clean logging:** All technical output of `FFmpeg` and `ab-av1` is written to the `latest.log` file (overwritten on every run), without cluttering the terminal screen.
 
+### 6. 💾 Automatically check for updates
+* **Check for updates** At startup, checks for a newer release and asks the user if he wants to install it
+* **Installing updates** If the user selects “install”, the program will automatically update to the latest version and restart
+
 ---
 
 ## 🗺️ Roadmap
@@ -49,6 +53,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 - [ ] Auto-detection of NVENC AV1 support on any PC
 - [ ] Support for command line arguments (CLI flags)
 - [ ] Ability to adjust the level of compression quality (VMAF)
+- [x] Automatic GitHub Releases update checker
 
 ---
 
@@ -113,6 +118,10 @@ Thanks for your help in testing and finding bugs:
 * **Итоговая сводка:** В конце работы показывает таблицу с точным размером «До», «После» и суммарным объёмом сэкономленного места.
 * **Чистое логирование:** Весь технический вывод `FFmpeg` и `ab-av1` записывается в файл `latest.log` (перезаписывается при каждом запуске), не засоряя экран терминала.
 
+### 6. 💾 Автоматическая проверка обновлений
+* **Проверка обновлений** При старте проверяет наличие более нового релиза и спрашивает пользователя, хочет ли он его установить
+* **Установка обновлений** Если пользователь выбирает "установить" то программа самостоятельно обновится до последней версии и перезапустится
+
 ---
 
 ## 🗺️ Roadmap
@@ -121,6 +130,7 @@ Thanks for your help in testing and finding bugs:
 - [ ] Автоопределение поддержки NVENC AV1 на любом ПК
 - [ ] Поддержка аргументов командной строки (CLI-флаги)
 - [ ] Возможность настройки уровня качества сжатия (VMAF)
+- [x] Автоматическая проверка обновлений через GitHub Releases
 
 ---
 

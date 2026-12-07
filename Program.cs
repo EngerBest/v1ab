@@ -11,6 +11,8 @@ namespace v1ab
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
+            await AutoUpdater.UpdateAsync(args);
+
             // Set up paths to ffmpeg/ffprobe
             string toolsPath = Path.Combine(AppContext.BaseDirectory, "tools");
             GlobalFFOptions.Configure(new FFOptions { BinaryFolder = Path.Combine(toolsPath, "ffmpeg") });
