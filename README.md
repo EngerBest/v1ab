@@ -41,9 +41,13 @@ Instead of static presets (which blur the picture on some videos and create gian
 * **Final summary:** At the end of the work, it shows a table with the exact size of “Before”, “After” and the total amount of space saved.
 * **Clean logging:** All technical output of `FFmpeg` and `ab-av1` is written to the `latest.log` file (overwritten on every run), without cluttering the terminal screen.
 
-### 6. 💾 Automatically check for updates
-* **Check for updates** At startup, checks for a newer release and asks the user if he wants to install it
-* **Installing updates** If the user selects “install”, the program will automatically update to the latest version and restart
+#### 6. 🎚️ Granular Quality Control (VMAF Presets & Per-File Override)
+* **Three Target Quality Presets:** Choose between `High` (VMAF 95 — visually lossless / YouTube-ready), `Balanced` (VMAF 92 — best size-to-quality ratio for archives), and `Compact` (VMAF 88 — maximum disk space savings).
+* **Per-File Quality Override:** After reviewing the initial processing plan table, you can interactively select specific files (via a multi-select checklist) and assign them a custom quality preset—the app automatically recalculates the optimal GPU/CPU engine for those files.
+
+#### 7. 🔄 Built-in Auto-Updater & Real-Time ETA
+* **One-Click Updates:** Checks GitHub Releases on startup and downloads updates with a live speed/size progress bar, seamlessly restarting the app while preserving dragged-and-dropped file arguments.
+* **Live ETA Counter:** Displays estimated remaining time (`eta mm:ss`) alongside the progress bar for every file in the queue.
 
 ---
 
@@ -52,7 +56,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 - [x] GPU/CPU load balancing
 - [ ] Auto-detection of NVENC AV1 support on any PC
 - [ ] Support for command line arguments (CLI flags)
-- [ ] Ability to adjust the level of compression quality (VMAF)
+- [x] Ability to adjust the level of compression quality (VMAF)
 - [x] Automatic GitHub Releases update checker
 
 ---
@@ -68,6 +72,10 @@ Instead of static presets (which blur the picture on some videos and create gian
    * Output container (`.mkv` or `.mp4`).
    * Whether to delete source files after successful compression (`y/n`).
 4. Check the plan table and press any key to start.
+
+## 💾 Installation
+
+* **Downloading the archive** Download the archive from the latest release and unpack it into a directory convenient for you (there should be a `.exe`, a `Tools` directory and a `.pdb` file inside)
 
 ---
 
@@ -118,9 +126,13 @@ Thanks for your help in testing and finding bugs:
 * **Итоговая сводка:** В конце работы показывает таблицу с точным размером «До», «После» и суммарным объёмом сэкономленного места.
 * **Чистое логирование:** Весь технический вывод `FFmpeg` и `ab-av1` записывается в файл `latest.log` (перезаписывается при каждом запуске), не засоряя экран терминала.
 
-### 6. 💾 Автоматическая проверка обновлений
-* **Проверка обновлений** При старте проверяет наличие более нового релиза и спрашивает пользователя, хочет ли он его установить
-* **Установка обновлений** Если пользователь выбирает "установить" то программа самостоятельно обновится до последней версии и перезапустится
+#### 6. 🎚️ Гибкая настройка качества (пресеты VMAF и переопределение)
+* **Три пресета целевого качества:** Выбор между `High` (VMAF 95 — неотличимо от оригинала / подходит для загрузки на YouTube), `Balanced` (VMAF 92 — оптимальный баланс размера и картинки для архива) и `Compact` (VMAF 88 — максимальная экономия места).
+* **Точечное переопределение для файлов:** После вывода таблицы плана можно интерактивно отметить нужные файлы галочками и задать им индивидуальный уровень качества — программа автоматически пересчитает выбор движка (GPU/CPU) под новые параметры.
+
+#### 7. 🔄 Встроенное автообновление и таймер ETA
+* **Обновление в один клик:** При запуске проверяет наличие новых версий на GitHub Releases, скачивает обновление с отображением скорости и прогресса и перезапускает программу с сохранением переданных файлов.
+* **Прогноз оставшегося времени:** Отображает примерное время до завершения (`eta mm:ss`) прямо рядом с полосой прогресса для каждого файла.
 
 ---
 
@@ -129,7 +141,7 @@ Thanks for your help in testing and finding bugs:
 - [x] Балансировка нагрузки GPU / CPU
 - [ ] Автоопределение поддержки NVENC AV1 на любом ПК
 - [ ] Поддержка аргументов командной строки (CLI-флаги)
-- [ ] Возможность настройки уровня качества сжатия (VMAF)
+- [x] Возможность настройки уровня качества сжатия (VMAF)
 - [x] Автоматическая проверка обновлений через GitHub Releases
 
 ---
@@ -145,6 +157,10 @@ Thanks for your help in testing and finding bugs:
    * Выходной контейнер (`.mkv` или `.mp4`).
    * Нужно ли удалить исходные файлы после успешного сжатия (`y/n`).
 4. Проверьте таблицу плана и нажмите любую клавишу для старта.
+
+## 💾 Установка
+
+* **Загрузка архива** Скачайте архив из последнего релиза и распакуйте его в удобную вам директорию (внутри должны быть `.exe`, директория `Tools` и `.pdb` файл)
 
 ---
 
