@@ -85,6 +85,15 @@ Thanks for your help in testing and finding bugs:
 * [@arseniy-debug](https://github.com/arseniy-debug)
 * [@fydg2901-maker](https://github.com/fydg2901-maker)
 
+---
+
+## 📄 License & Third-Party Software
+
+* **v1ab** source code is licensed under the **MIT License**.
+* Pre-built release archives bundle third-party CLI tools:
+  * **ab-av1** by Alex Heretic — licensed under the [MIT License](https://github.com/alexheretic/ab-av1/blob/main/LICENSE).
+  * **FFmpeg** (Full Build by gyan.dev) — licensed under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). Source code for FFmpeg is available at [ffmpeg.org](https://ffmpeg.org/download.html).
+
 ## 🇷🇺 Русский
 *(⬆️ [Back to English](#-english))*
 
@@ -170,3 +179,12 @@ Thanks for your help in testing and finding bugs:
 Спасибо за помощь в тестировании и поиске ошибок:
 * [@arseniy-debug](https://github.com/arseniy-debug)
 * [@fydg2901-maker](https://github.com/fydg2901-maker)
+
+---
+
+## 📄 Лицензия и стороннее программное обеспечение
+
+* Исходный код **v1ab** распространяется по лицензии **MIT License**.
+* Предварительно созданные архивы выпусков содержат сторонние инструменты CLI:
+  * **ab-av1** от Alex Heretic — под лицензией [MIT License](https://github.com/alexheretic/ab-av1/blob/main/LICENSE).
+  * **FFmpeg** (Полная сборка от gyan.dev) — под лицензией [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). Исходный код FFmpeg доступен по адресу [ffmpeg.org](https://ffmpeg.org/download.html).
