@@ -67,9 +67,9 @@ namespace v1ab
 			startInfo.FileName = Path.Combine(abAv1Dir, "ab-av1.exe");
 
 			if (useGpu)
-				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e av1_nvenc --preset p6 {targetVmaf} --min-crf 22 {audioFlag} --max-encoded-percent 95".Trim();
+				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e av1_nvenc --preset p6 {targetVmaf} --min-crf 22 {audioFlag} --enc map=-0:d --max-encoded-percent 95".Trim();
 			else
-				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e libsvtav1 --preset 8 {targetVmaf} --max-crf 63 {audioFlag} --max-encoded-percent 95".Trim();
+				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e libsvtav1 --preset 8 {targetVmaf} --max-crf 63 {audioFlag} --enc map=-0:d --max-encoded-percent 95".Trim();
 
 			// Regex for searching numbers with a percentage, for example: "45%" or "45.5%"
 			var percentRegex = new Regex(@"(\d+(?:\.\d+)?)%");
