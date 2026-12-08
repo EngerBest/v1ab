@@ -29,6 +29,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 ### 3. 🔊 Smart compatibility of audio tracks (`.mkv` and `.mp4`)
 * By default, the audio track is copied without compression (`-c:a copy`), maintaining 100% of the original quality.
 * If the user has selected the **`.mp4`** container, the program checks the audio codec in advance: compatible formats (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) are copied directly, and incompatible ones (`PCM`, `FLAC`, `Vorbis`) are automatically recoded to `AAC`.
+* If a track contains technical data (`tmcd`) it will not be allowed to be copied to avoid encoding errors
 
 ### 4. 📂 Batch processing and Drag-and-Drop
 * Supports dragging and dropping a single file, a group of files, or an entire folder (including all nested subfolders) directly onto the `v1ab.exe` icon.
@@ -114,6 +115,7 @@ Thanks for your help in testing and finding bugs:
 ### 3. 🔊 Умная совместимость аудиодорожек (`.mkv` и `.mp4`)
 * По умолчанию звуковая дорожка копируется без пережатия (`-c:a copy`), сохраняя 100% исходного качества.
 * Если пользователь выбрал контейнер **`.mp4`**, программа заранее проверяет кодек звука: совместимые форматы (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) копируются напрямую, а несовместимые (`PCM`, `FLAC`, `Vorbis`) автоматически перекодируются в `AAC`.
+* Если дорожка содержит технические данные (`tmcd`) то она не будет допущена к копированию во избежание ошибок кодирования
 
 ### 4. 📂 Пакетная обработка и Drag-and-Drop
 * Поддерживает перетаскивание одного файла, группы файлов или целой папки (включая все вложенные подпапки) прямо на иконку `v1ab.exe`.
