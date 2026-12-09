@@ -29,6 +29,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 ### 3. 🔊 Smart compatibility of audio tracks (`.mkv` and `.mp4`)
 * By default, the audio track is copied without compression (`-c:a copy`), maintaining 100% of the original quality.
 * If the user has selected the **`.mp4`** container, the program checks the audio codec in advance: compatible formats (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) are copied directly, and incompatible ones (`PCM`, `FLAC`, `Vorbis`) are automatically recoded to `AAC`.
+* If a track contains technical data (`tmcd`) it will not be allowed to be copied to avoid encoding errors
 
 ### 4. 📂 Batch processing and Drag-and-Drop
 * Supports dragging and dropping a single file, a group of files, or an entire folder (including all nested subfolders) directly onto the `v1ab.exe` icon.
@@ -85,6 +86,15 @@ Thanks for your help in testing and finding bugs:
 * [@arseniy-debug](https://github.com/arseniy-debug)
 * [@fydg2901-maker](https://github.com/fydg2901-maker)
 
+---
+
+## 📄 License & Third-Party Software
+
+* **v1ab** source code is licensed under the **MIT License**.
+* Pre-built release archives bundle third-party CLI tools:
+  * **ab-av1** by Alex Heretic — licensed under the [MIT License](https://github.com/alexheretic/ab-av1/blob/main/LICENSE).
+  * **FFmpeg** (Full Build by gyan.dev) — licensed under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). Source code for FFmpeg is available at [ffmpeg.org](https://ffmpeg.org/download.html).
+
 ## 🇷🇺 Русский
 *(⬆️ [Back to English](#-english))*
 
@@ -115,6 +125,7 @@ Thanks for your help in testing and finding bugs:
 ### 3. 🔊 Умная совместимость аудиодорожек (`.mkv` и `.mp4`)
 * По умолчанию звуковая дорожка копируется без пережатия (`-c:a copy`), сохраняя 100% исходного качества.
 * Если пользователь выбрал контейнер **`.mp4`**, программа заранее проверяет кодек звука: совместимые форматы (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) копируются напрямую, а несовместимые (`PCM`, `FLAC`, `Vorbis`) автоматически перекодируются в `AAC`.
+* Если дорожка содержит технические данные (`tmcd`) то она не будет допущена к копированию во избежание ошибок кодирования
 
 ### 4. 📂 Пакетная обработка и Drag-and-Drop
 * Поддерживает перетаскивание одного файла, группы файлов или целой папки (включая все вложенные подпапки) прямо на иконку `v1ab.exe`.
@@ -170,3 +181,12 @@ Thanks for your help in testing and finding bugs:
 Спасибо за помощь в тестировании и поиске ошибок:
 * [@arseniy-debug](https://github.com/arseniy-debug)
 * [@fydg2901-maker](https://github.com/fydg2901-maker)
+
+---
+
+## 📄 Лицензия и стороннее программное обеспечение
+
+* Исходный код **v1ab** распространяется по лицензии **MIT License**.
+* Предварительно созданные архивы выпусков содержат сторонние инструменты CLI:
+  * **ab-av1** от Alex Heretic — под лицензией [MIT License](https://github.com/alexheretic/ab-av1/blob/main/LICENSE).
+  * **FFmpeg** (Полная сборка от gyan.dev) — под лицензией [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). Исходный код FFmpeg доступен по адресу [ffmpeg.org](https://ffmpeg.org/download.html).
