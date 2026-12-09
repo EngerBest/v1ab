@@ -24,7 +24,9 @@ namespace v1ab
 
             var smoothTimerTask = Task.Run(async () =>
 			{
-				var stopwatch = Stopwatch.StartNew();
+                TaskbarProgress.SetState(TaskbarState.Indeterminate);
+
+                var stopwatch = Stopwatch.StartNew();
 				while (!cts.Token.IsCancellationRequested)
 				{
 					await Task.Delay(250, cts.Token);
@@ -33,7 +35,14 @@ namespace v1ab
 					double timePercent = ((stopwatch.Elapsed.TotalSeconds / estimatedDuration.TotalSeconds) * 95.0) + progressOffset;
 
 					if (timePercent > progressTask.Value && progressTask.Value < 95.0)
+					{
 						progressTask.Value = Math.Min(95.0, timePercent);
+
+						if (isFinalEncoding)
+							TaskbarProgress.SetValue(progressTask.Value);
+						else
+							TaskbarProgress.SetState(TaskbarState.Indeterminate);
+					}
 				}
 			}, cts.Token);
 
@@ -67,9 +76,9 @@ namespace v1ab
 			startInfo.FileName = Path.Combine(abAv1Dir, "ab-av1.exe");
 
 			if (useGpu)
-				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e av1_nvenc --preset p6 {targetVmaf} --min-crf 22 {audioFlag} --enc map=-0:d --max-encoded-percent 95".Trim();
+				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e av1_nvenc --preset p6 {targetVmaf} --min-crf 22 {audioFlag} --enc map=-0:d? --max-encoded-percent 95".Trim();
 			else
-				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e libsvtav1 --preset 8 {targetVmaf} --max-crf 63 {audioFlag} --enc map=-0:d --max-encoded-percent 95".Trim();
+				startInfo.Arguments = $"auto-encode -i \"{info.FilePath}\" -o \"{outputPath}\" -e libsvtav1 --preset 8 {targetVmaf} --max-crf 63 {audioFlag} --enc map=-0:d? --max-encoded-percent 95".Trim();
 
 			// Regex for searching numbers with a percentage, for example: "45%" or "45.5%"
 			var percentRegex = new Regex(@"(\d+(?:\.\d+)?)%");
@@ -98,6 +107,7 @@ namespace v1ab
 						{
 							progressOffset += (percent - progressTask.Value);
 							progressTask.Value = Math.Min(99.0, percent);
+							TaskbarProgress.SetValue(progressTask.Value);
 						}
 					}
 				}
@@ -137,14 +147,19 @@ namespace v1ab
 			{
 				progressTask.Value = 100;
 				progressTask.Description = $"[green]Done![/] {taskTitle}";
+				TaskbarProgress.SetValue(100);
 			}
 			else if (alreadyOptimal)
 			{
 				progressTask.Value = 100;
 				progressTask.Description = $"[yellow]Skipped (Optimal)[/] {taskTitle}";
+				TaskbarProgress.SetState(TaskbarState.Paused);
 			}
 			else
+			{
 				progressTask.Description = $"[red]Failed![/] {taskTitle}";
+				TaskbarProgress.SetState(TaskbarState.Error);
+			}
 
 			if (success && newSize > 0 && delSrc)
 			{

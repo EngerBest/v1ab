@@ -40,6 +40,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 * **Safe replacement of sources:** At the user's request, deletes the originals **only after** successful verification of the output file and renames the compressed video to the original name.
 * **Final summary:** At the end of the work, it shows a table with the exact size of “Before”, “After” and the total amount of space saved.
 * **Clean logging:** All technical output of `FFmpeg` and `ab-av1` is written to the `latest.log` file (overwritten on every run), without cluttering the terminal screen.
+* **Windows Taskbar Progress:** Native Windows taskbar icon progress integration (shows VMAF analysis pulse, live encoding percentage, completion, skipped status, and error alerts directly on the app icon).
 
 #### 6. 🎚️ Granular Quality Control (VMAF Presets & Per-File Override)
 * **Three Target Quality Presets:** Choose between `High` (VMAF 95 — visually lossless / YouTube-ready), `Balanced` (VMAF 92 — best size-to-quality ratio for archives), and `Compact` (VMAF 88 — maximum disk space savings).
@@ -125,6 +126,7 @@ Thanks for your help in testing and finding bugs:
 * **Безопасная замена исходников:** По желанию пользователя удаляет оригиналы **только после** успешной проверки выходного файла и переименовывает сжатое видео в исходное имя.
 * **Итоговая сводка:** В конце работы показывает таблицу с точным размером «До», «После» и суммарным объёмом сэкономленного места.
 * **Чистое логирование:** Весь технический вывод `FFmpeg` и `ab-av1` записывается в файл `latest.log` (перезаписывается при каждом запуске), не засоряя экран терминала.
+* **Прогресс на панели задач Windows:** Нативная индикация процесса прямо на иконке приложения в панели задач (пульсация при анализе VMAF, точный процент сжатия, зелёный индикатор завершения, жёлтый при пропуске и красный при ошибке).
 
 #### 6. 🎚️ Гибкая настройка качества (пресеты VMAF и переопределение)
 * **Три пресета целевого качества:** Выбор между `High` (VMAF 95 — неотличимо от оригинала / подходит для загрузки на YouTube), `Balanced` (VMAF 92 — оптимальный баланс размера и картинки для архива) и `Compact` (VMAF 88 — максимальная экономия места).

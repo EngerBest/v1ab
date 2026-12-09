@@ -111,9 +111,18 @@ namespace v1ab
 
                 });
 
+            if (results.Any(r => !r.Success && !r.IsSkipped))
+                TaskbarProgress.SetState(TaskbarState.Error);
+            else if (results.All(r => r.IsSkipped))
+                TaskbarProgress.SetState(TaskbarState.Paused);
+            else
+                TaskbarProgress.SetValue(100);
+
             MenuUtils.ShowSummary(results);
 
             Console.Write("Done! Press any key..."); Console.ReadKey();
+
+            TaskbarProgress.Reset();
         }
     }
 
