@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using Spectre.Console;
 
-namespace v1ab
+namespace v1ab.src
 {
     public static class AutoUpdater
     {

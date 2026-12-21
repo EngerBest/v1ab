@@ -3,7 +3,7 @@ using Spectre.Console.Rendering;
 using FFMpegCore;
 using System.Text;
 
-namespace v1ab
+namespace v1ab.src
 {
     class Program
     {

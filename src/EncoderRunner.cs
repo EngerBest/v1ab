@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Spectre.Console;
 
-namespace v1ab
+namespace v1ab.src
 {
 	public record EncodeResult(string FileName, long OldSize, long NewSize, bool Success, bool IsSkipped = false);
 

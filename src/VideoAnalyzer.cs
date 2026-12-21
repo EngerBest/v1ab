@@ -1,6 +1,6 @@
 ﻿using FFMpegCore;
 
-namespace v1ab
+namespace v1ab.src
 {
     public record VideoInfo(string FilePath, TimeSpan Duration, long SizeBytes, int Width, int Height, string AudioCodec);
 
