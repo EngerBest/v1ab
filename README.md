@@ -50,6 +50,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 #### 7. 🔄 Built-in Auto-Updater & Real-Time ETA
 * **One-Click Updates:** Checks GitHub Releases on startup and downloads updates with a live speed/size progress bar, seamlessly restarting the app while preserving dragged-and-dropped file arguments.
 * **Live ETA Counter:** Displays estimated remaining time (`eta mm:ss`) alongside the progress bar for every file in the queue.
+* **Smart Time Estimation & Self-Learning:** Displays estimated encoding time (`Est. Time`) in the processing plan based on video resolution, framerate (FPS), and your specific CPU/GPU model. Automatically calibrates speed coefficients locally and optionally syncs anonymous performance metrics with the community database.
 
 ---
 
@@ -146,6 +147,7 @@ Thanks for your help in testing and finding bugs:
 #### 7. 🔄 Встроенное автообновление и таймер ETA
 * **Обновление в один клик:** При запуске проверяет наличие новых версий на GitHub Releases, скачивает обновление с отображением скорости и прогресса и перезапускает программу с сохранением переданных файлов.
 * **Прогноз оставшегося времени:** Отображает примерное время до завершения (`eta mm:ss`) прямо рядом с полосой прогресса для каждого файла.
+* **Умный прогноз времени и самообучение:** Показывает расчётное время сжатия (`Est. Time`) в таблице плана с учётом разрешения, FPS и модели вашего CPU/GPU. Автоматически калибрует коэффициенты скорости локально и (по желанию) синхронизирует анонимные метрики с общей базой.
 
 ---
 

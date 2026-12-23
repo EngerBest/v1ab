@@ -13,6 +13,28 @@ namespace v1ab.src
             Console.InputEncoding = Encoding.UTF8;
 
             await AutoUpdater.UpdateAsync(args);
+            AppConfig.Load();
+            TelemetryService.LoadCache();
+            await TelemetryService.SyncWeightsAsync();
+
+            string cpuName = VideoAnalyzer.GetCpuName();
+            string gpuName = VideoAnalyzer.GetGpuName();
+
+            if (AppConfig.Current.AllowTelemetry == null)
+            {
+                var panel = new Panel(
+                    "v1ab can share anonymous performance metrics to improve encoding time estimates for everyone.\n" +
+                    "[grey]• Collected data (4 values only): CPU/GPU model, engine (CPU/GPU), quality preset, and speed factor.\n" +
+                    "• No file names, paths, or personal data are ever collected.[/]")
+                    .Header("[yellow]Anonymous Telemetry (One-time setup)[/]")
+                    .HeaderAlignment(Justify.Center)
+                    .Border(BoxBorder.Rounded);
+
+                AnsiConsole.Write(panel);
+                AppConfig.Current.AllowTelemetry = AnsiConsole.Confirm("Allow sharing anonymous speed metrics?", defaultValue: false);
+                AppConfig.Save();
+                AnsiConsole.Clear();
+            }
 
             // Set up paths to ffmpeg/ffprobe
             string toolsPath = Path.Combine(AppContext.BaseDirectory, "tools");
@@ -48,14 +70,15 @@ namespace v1ab.src
                 // Analyze the file (duration + resolution)
                 VideoInfo info = await VideoAnalyzer.AnalyzeAsync(file);
 
+                double? cpuFactor = TelemetryService.GetSpeedFactor(cpuName, false, qualityLevel);
                 // Deciding: video card or processor
-                bool useGpu = DecisionEngine.ShouldUseGpu(info, selectedMode, qualityLevel);
+                bool useGpu = DecisionEngine.ShouldUseGpu(info, selectedMode, qualityLevel, cpuFactor);
 
                 plan.Add(new PlanItem(info, useGpu, qualityLevel));
             }
 
             // Show the user a summary table BEFORE encoding starts
-            MenuUtils.ShowPlan(plan, qualityLevel);
+            MenuUtils.ShowPlan(plan, qualityLevel, cpuName, gpuName);
 
             while (AnsiConsole.Confirm("Do you want to [yellow]override quality[/] for specific files?", defaultValue: false))
             {
@@ -68,13 +91,14 @@ namespace v1ab.src
                     foreach (var item in selectedItems)
                     {
                         item.Quality = newQuality;
+                        double? cpuFactor = TelemetryService.GetSpeedFactor(cpuName, false, newQuality);
                         // Recalculate the GPU/CPU selection, since compression time depends on the new quality!
-                        item.UseGpu = DecisionEngine.ShouldUseGpu(item.Info, selectedMode, newQuality);
+                        item.UseGpu = DecisionEngine.ShouldUseGpu(item.Info, selectedMode, newQuality, cpuFactor);
                     }
                 }
 
                 AnsiConsole.Clear();
-                MenuUtils.ShowPlan(plan, qualityLevel);
+                MenuUtils.ShowPlan(plan, qualityLevel, cpuName, gpuName);
             }
 
             List<EncodeResult> results = [];
@@ -105,7 +129,8 @@ namespace v1ab.src
                             Path.GetFileNameWithoutExtension(item.Info.FilePath) + "_compressed" + outputExt
                         );
 
-                        var res = await runner.RunAsync(item.Info, outFile, item.UseGpu, task, task.Description, deleteSrc, item.Quality);
+                        string hwName = item.UseGpu ? gpuName : cpuName;
+                        var res = await runner.RunAsync(item.Info, outFile, item.UseGpu, task, task.Description, deleteSrc, item.Quality, hwName);
                         results.Add(res);
                     }
 
@@ -119,6 +144,9 @@ namespace v1ab.src
                 TaskbarProgress.SetValue(100);
 
             MenuUtils.ShowSummary(results);
+
+            if (AppConfig.Current.AllowTelemetry == true && TelemetryService.HasPendingData)
+                await TelemetryService.SendPendingAsync();
 
             Console.Write("Done! Press any key..."); Console.ReadKey();
 
@@ -233,7 +261,7 @@ namespace v1ab.src
             };
         }
 
-        public static void ShowPlan(List<PlanItem> tasks, QualityLevel defaultQuality)
+        public static void ShowPlan(List<PlanItem> tasks, QualityLevel defaultQuality, string cpuName, string gpuName)
         {
             var table = new Table()
                 .Border(TableBorder.Rounded)
@@ -244,6 +272,7 @@ namespace v1ab.src
             table.AddColumn("Resolution");
             table.AddColumn("Duration");
             table.AddColumn("Engine");
+            table.AddColumn("Est. Time");
             table.AddColumn("Audio Codec");
             table.AddColumn("Quality");
 
@@ -256,12 +285,16 @@ namespace v1ab.src
                 string engine = item.UseGpu
                     ? "[cyan]GPU (NVENC AV1)[/]"
                     : "[green]CPU (SVT-AV1)[/]";
+                string hwName = item.UseGpu ? gpuName : cpuName;
+                double? factor = TelemetryService.GetSpeedFactor(hwName, item.UseGpu, item.Quality);
+                TimeSpan est = DecisionEngine.EstimateDuration(item.Info, item.UseGpu, item.Quality, factor);
+                string estText = $"~{est:hh\\:mm\\:ss}";
                 string audioCodec = item.Info.AudioCodec;
                 string qualityText = item.Quality == defaultQuality
                     ? $"{item.Quality} ({(int)item.Quality})"
                     : $"[yellow]{item.Quality} ({(int)item.Quality}) *[/]";
 
-                table.AddRow(fileName, resolution, duration, engine, audioCodec, qualityText);
+                table.AddRow(fileName, resolution, duration, engine, estText, audioCodec, qualityText);
             }
 
             // Draw to the console

@@ -11,9 +11,10 @@ namespace v1ab.src
 	{
 		private readonly string _toolsDir = toolsDir;
 
-		public async Task<EncodeResult> RunAsync(VideoInfo info, string outputPath, bool useGpu, ProgressTask progressTask, string taskTitle, bool delSrc, QualityLevel quality)
+		public async Task<EncodeResult> RunAsync(VideoInfo info, string outputPath, bool useGpu, ProgressTask progressTask, string taskTitle, bool delSrc, QualityLevel quality, string hardwareName)
 		{
-			TimeSpan estimatedDuration = DecisionEngine.EstimateDuration(info, useGpu, quality);
+			double? learnedFactor = TelemetryService.GetSpeedFactor(hardwareName, useGpu, quality);
+			TimeSpan estimatedDuration = DecisionEngine.EstimateDuration(info, useGpu, quality, learnedFactor);
 
 			// Start a background smooth timer with a cancel token
 			using var cts = new CancellationTokenSource();
@@ -34,9 +35,13 @@ namespace v1ab.src
 					// Calculate the percentage based on the elapsed time (maximum 95% until the process actually ends)
 					double timePercent = ((stopwatch.Elapsed.TotalSeconds / estimatedDuration.TotalSeconds) * 95.0) + progressOffset;
 
-					if (timePercent > progressTask.Value && progressTask.Value < 95.0)
+					// After 90%, slow down smoothly up to 99% so ETA never freezes or explodes
+					if (timePercent > 90.0)
+						timePercent = 90.0 + (9.0 * (1.0 - Math.Exp(-(timePercent - 90.0) / 15.0)));
+
+                    if (timePercent > progressTask.Value && progressTask.Value < 99.0)
 					{
-						progressTask.Value = Math.Min(95.0, timePercent);
+						progressTask.Value = Math.Min(99.0, timePercent);
 
 						if (isFinalEncoding)
 							TaskbarProgress.SetValue(progressTask.Value);
@@ -128,10 +133,12 @@ namespace v1ab.src
 			process.OutputDataReceived += (_, e) => HandleOutput(e.Data);
 			process.ErrorDataReceived += (_, e) => HandleOutput(e.Data);
 
+			var totalStopwatch = Stopwatch.StartNew();
 			process.Start();
 			process.BeginOutputReadLine();
 			process.BeginErrorReadLine();
 			await process.WaitForExitAsync();
+			totalStopwatch.Stop();
 
 			cts.Cancel(); // Stop the smooth timer
 			try { await smoothTimerTask; } catch (OperationCanceledException) {}
@@ -148,6 +155,7 @@ namespace v1ab.src
 				progressTask.Value = 100;
 				progressTask.Description = $"[green]Done![/] {taskTitle}";
 				TaskbarProgress.SetValue(100);
+				TelemetryService.RecordSample(info, hardwareName, useGpu, quality, totalStopwatch.Elapsed.TotalSeconds);
 			}
 			else if (alreadyOptimal)
 			{
