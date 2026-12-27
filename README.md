@@ -52,6 +52,9 @@ Instead of static presets (which blur the picture on some videos and create gian
 * **Live ETA Counter:** Displays estimated remaining time (`eta mm:ss`) alongside the progress bar for every file in the queue.
 * **Smart Time Estimation & Self-Learning:** Displays estimated encoding time (`Est. Time`) in the processing plan based on video resolution, framerate (FPS), and your specific CPU/GPU model. Automatically calibrates speed coefficients locally and optionally syncs anonymous performance metrics with the community database.
 
+#### 8. ⏰ Multi-Functional Post Processing Menu
+* **Interactive Post-Encoding Menu:** After compression finishes, quickly jump to the output file in Windows Explorer, batch-compress more files without restarting, or exit safely (preventing accidental window closures from buffered keystrokes or waking from sleep).
+
 ---
 
 ## 🗺️ Roadmap
@@ -148,6 +151,9 @@ Thanks for your help in testing and finding bugs:
 * **Обновление в один клик:** При запуске проверяет наличие новых версий на GitHub Releases, скачивает обновление с отображением скорости и прогресса и перезапускает программу с сохранением переданных файлов.
 * **Прогноз оставшегося времени:** Отображает примерное время до завершения (`eta mm:ss`) прямо рядом с полосой прогресса для каждого файла.
 * **Умный прогноз времени и самообучение:** Показывает расчётное время сжатия (`Est. Time`) в таблице плана с учётом разрешения, FPS и модели вашего CPU/GPU. Автоматически калибрует коэффициенты скорости локально и (по желанию) синхронизирует анонимные метрики с общей базой.
+
+#### 8. ⏰ Многофункциональное меню после обработки
+* **Интерактивное меню после сжатия:** После завершения обработки можно в один клик открыть готовый файл в Проводнике Windows, сжать новую партию файлов без перезапуска программы или безопасно выйти (с защитой от случайного закрытия окна).
 
 ---
 

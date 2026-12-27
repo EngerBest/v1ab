@@ -2,6 +2,7 @@
 using Spectre.Console.Rendering;
 using FFMpegCore;
 using System.Text;
+using System.Diagnostics;
 
 namespace v1ab.src
 {
@@ -40,117 +41,154 @@ namespace v1ab.src
             string toolsPath = Path.Combine(AppContext.BaseDirectory, "tools");
             GlobalFFOptions.Configure(new FFOptions { BinaryFolder = Path.Combine(toolsPath, "ffmpeg") });
 
-            // Collect a list of files from args (or ask for a path)
-            List<string> filesToProcess = FileUtils.GetFilesFromArgs(args);
-
-            if (filesToProcess.Count == 0)
+            while (true)
             {
-                AnsiConsole.MarkupLine("[red]No video files found![/] Press any key to exit... ");
-                Console.ReadKey();
-                return;
-            }
+                // Collect a list of files from args (or ask for a path)
+                List<string> filesToProcess = FileUtils.GetFilesFromArgs(args);
 
-            List<PlanItem> plan = [];
-
-            // Ask the user the operating mode through a beautiful menu
-            EncodeMode selectedMode = MenuUtils.AskMode();
-            QualityLevel qualityLevel = MenuUtils.AskQuality();
-            string outputExt = MenuUtils.AskFormat();
-            bool deleteSrc = MenuUtils.AskDeleteSource();
-            AnsiConsole.Clear();
-
-            // Loop through each found file
-            var runner = new EncoderRunner(toolsPath);
-
-            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "latest.log"), string.Empty);
-
-            // First cycle: ONLY collect information and fill out the plan
-            foreach (var file in filesToProcess)
-            {
-                // Analyze the file (duration + resolution)
-                VideoInfo info = await VideoAnalyzer.AnalyzeAsync(file);
-
-                double? cpuFactor = TelemetryService.GetSpeedFactor(cpuName, false, qualityLevel);
-                // Deciding: video card or processor
-                bool useGpu = DecisionEngine.ShouldUseGpu(info, selectedMode, qualityLevel, cpuFactor);
-
-                plan.Add(new PlanItem(info, useGpu, qualityLevel));
-            }
-
-            // Show the user a summary table BEFORE encoding starts
-            MenuUtils.ShowPlan(plan, qualityLevel, cpuName, gpuName);
-
-            while (AnsiConsole.Confirm("Do you want to [yellow]override quality[/] for specific files?", defaultValue: false))
-            {
-                var selectedItems = MenuUtils.SelectToOverride(plan);
-
-                if (selectedItems.Count > 0)
+                if (filesToProcess.Count == 0)
                 {
-                    QualityLevel newQuality = MenuUtils.AskQuality();
-
-                    foreach (var item in selectedItems)
-                    {
-                        item.Quality = newQuality;
-                        double? cpuFactor = TelemetryService.GetSpeedFactor(cpuName, false, newQuality);
-                        // Recalculate the GPU/CPU selection, since compression time depends on the new quality!
-                        item.UseGpu = DecisionEngine.ShouldUseGpu(item.Info, selectedMode, newQuality, cpuFactor);
-                    }
+                    AnsiConsole.MarkupLine("[red]No video files found![/] Press any key to exit... ");
+                    Console.ReadKey();
+                    return;
                 }
 
+                List<PlanItem> plan = [];
+
+                // Ask the user the operating mode through a beautiful menu
+                EncodeMode selectedMode = MenuUtils.AskMode();
+                QualityLevel qualityLevel = MenuUtils.AskQuality();
+                string outputExt = MenuUtils.AskFormat();
+                bool deleteSrc = MenuUtils.AskDeleteSource();
                 AnsiConsole.Clear();
-                MenuUtils.ShowPlan(plan, qualityLevel, cpuName, gpuName);
-            }
 
-            List<EncodeResult> results = [];
+                // Loop through each found file
+                var runner = new EncoderRunner(toolsPath);
 
-            await AnsiConsole.Progress()
-                .Columns(
-                [
-                    new TaskDescriptionColumn() { Alignment = Justify.Left }, // File name
-                    new ProgressBarColumn(),                                  // The progress bar itself
-                    new PercentageColumn(),                                   // Percentage (0% - 100%)
-                    new ElapsedTimeColumn(),                                  // How much time has passed
-                    new LabeledRemainingTimeColumn(), // <-- Built-in calculation of the remaining time (00:02:15)
-                    new SpinnerColumn()                                       // Beautiful spinning indicator
-                ])
-                .StartAsync(async ctx =>
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "latest.log"), string.Empty);
+
+                // First cycle: ONLY collect information and fill out the plan
+                foreach (var file in filesToProcess)
                 {
+                    // Analyze the file (duration + resolution)
+                    VideoInfo info = await VideoAnalyzer.AnalyzeAsync(file);
 
-                    foreach (var item in plan)
+                    double? cpuFactor = TelemetryService.GetSpeedFactor(cpuName, false, qualityLevel);
+                    // Deciding: video card or processor
+                    bool useGpu = DecisionEngine.ShouldUseGpu(info, selectedMode, qualityLevel, cpuFactor);
+
+                    plan.Add(new PlanItem(info, useGpu, qualityLevel));
+                }
+
+                // Show the user a summary table BEFORE encoding starts
+                MenuUtils.ShowPlan(plan, qualityLevel, cpuName, gpuName);
+
+                while (AnsiConsole.Confirm("Do you want to [yellow]override quality[/] for specific files?", defaultValue: false))
+                {
+                    var selectedItems = MenuUtils.SelectToOverride(plan);
+
+                    if (selectedItems.Count > 0)
                     {
-                        string fileName = Path.GetFileName(item.Info.FilePath).EscapeMarkup();
-                        string modeTag = item.UseGpu ? "[cyan]GPU[/]" : "[green]CPU[/]";
+                        QualityLevel newQuality = MenuUtils.AskQuality();
 
-                        // Create a progress bar line for the current file
-                        var task = ctx.AddTask($"{modeTag} {fileName}");
-
-                        string outFile = Path.Combine(
-                            Path.GetDirectoryName(item.Info.FilePath)!,
-                            Path.GetFileNameWithoutExtension(item.Info.FilePath) + "_compressed" + outputExt
-                        );
-
-                        string hwName = item.UseGpu ? gpuName : cpuName;
-                        var res = await runner.RunAsync(item.Info, outFile, item.UseGpu, task, task.Description, deleteSrc, item.Quality, hwName);
-                        results.Add(res);
+                        foreach (var item in selectedItems)
+                        {
+                            item.Quality = newQuality;
+                            double? cpuFactor = TelemetryService.GetSpeedFactor(cpuName, false, newQuality);
+                            // Recalculate the GPU/CPU selection, since compression time depends on the new quality!
+                            item.UseGpu = DecisionEngine.ShouldUseGpu(item.Info, selectedMode, newQuality, cpuFactor);
+                        }
                     }
 
-                });
+                    AnsiConsole.Clear();
+                    MenuUtils.ShowPlan(plan, qualityLevel, cpuName, gpuName);
+                }
 
-            if (results.Any(r => !r.Success && !r.IsSkipped))
-                TaskbarProgress.SetState(TaskbarState.Error);
-            else if (results.All(r => r.IsSkipped))
-                TaskbarProgress.SetState(TaskbarState.Paused);
-            else
-                TaskbarProgress.SetValue(100);
+                List<EncodeResult> results = [];
 
-            MenuUtils.ShowSummary(results);
+                await AnsiConsole.Progress()
+                    .Columns(
+                    [
+                        new TaskDescriptionColumn() { Alignment = Justify.Left }, // File name
+                        new ProgressBarColumn(),                                  // The progress bar itself
+                        new PercentageColumn(),                                   // Percentage (0% - 100%)
+                        new ElapsedTimeColumn(),                                  // How much time has passed
+                        new LabeledRemainingTimeColumn(), // <-- Built-in calculation of the remaining time (00:02:15)
+                        new SpinnerColumn()                                       // Beautiful spinning indicator
+                    ])
+                    .StartAsync(async ctx =>
+                    {
 
-            if (AppConfig.Current.AllowTelemetry == true && TelemetryService.HasPendingData)
-                await TelemetryService.SendPendingAsync();
+                        foreach (var item in plan)
+                        {
+                            string fileName = Path.GetFileName(item.Info.FilePath).EscapeMarkup();
+                            string modeTag = item.UseGpu ? "[cyan]GPU[/]" : "[green]CPU[/]";
 
-            Console.Write("Done! Press any key..."); Console.ReadKey();
+                            // Create a progress bar line for the current file
+                            var task = ctx.AddTask($"{modeTag} {fileName}");
 
-            TaskbarProgress.Reset();
+                            string outFile = Path.Combine(
+                                Path.GetDirectoryName(item.Info.FilePath)!,
+                                Path.GetFileNameWithoutExtension(item.Info.FilePath) + "_compressed" + outputExt
+                            );
+
+                            string hwName = item.UseGpu ? gpuName : cpuName;
+                            var res = await runner.RunAsync(item.Info, outFile, item.UseGpu, task, task.Description, deleteSrc, item.Quality, hwName);
+                            results.Add(res);
+                        }
+
+                    });
+
+                if (results.Any(r => !r.Success && !r.IsSkipped))
+                    TaskbarProgress.SetState(TaskbarState.Error);
+                else if (results.All(r => r.IsSkipped))
+                    TaskbarProgress.SetState(TaskbarState.Paused);
+                else
+                    TaskbarProgress.SetValue(100);
+
+                MenuUtils.ShowSummary(results);
+
+                if (AppConfig.Current.AllowTelemetry == true && TelemetryService.HasPendingData)
+                    await TelemetryService.SendPendingAsync();
+
+                bool compressMore = false;
+                while (!compressMore)
+                {
+                    while (Console.KeyAvailable)
+                        Console.ReadKey(intercept: true);
+
+                    string action = MenuUtils.AskPostAction();
+
+                    switch (action)
+                    {
+                        case "Open output folder":
+                            {
+                                string firstSrc = plan[0].Info.FilePath;
+                                string compressedPath = deleteSrc
+                                    ? Path.ChangeExtension(firstSrc, outputExt)
+                                    : Path.Combine(
+                                        Path.GetDirectoryName(firstSrc)!,
+                                        Path.GetFileNameWithoutExtension(firstSrc) + "_compressed" + outputExt);
+
+                                MenuUtils.OpenInExplorer(File.Exists(compressedPath) ? compressedPath : firstSrc);
+                                break;
+                            }
+                        case "Compress more files":
+                            {
+                                args = [];
+                                TaskbarProgress.Reset();
+                                AnsiConsole.Clear();
+                                compressMore = true;
+                                break;
+                            }
+                        case "Exit":
+                            {
+                                TaskbarProgress.Reset();
+                                return;
+                            }
+                    }
+                }
+            }
         }
     }
 
@@ -391,20 +429,48 @@ namespace v1ab.src
                 defaultValue: false // Default is "No" to avoid accidentally pressing Enter
             );
         }
+
+        public static string AskPostAction()
+        {
+            return AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("\nWhat would you like to do next?")
+                    .AddChoices(
+                    [
+                        "Open output folder",
+                        "Compress more files",
+                        "Exit"
+                    ]));
+        }
+
+        public static void OpenInExplorer(string filePath)
+        {
+            try
+            {
+                Process.Start("explorer.exe", $"/select,\"{filePath}\"");
+            }
+            catch { }
+        }
     }
 
     public sealed class LabeledRemainingTimeColumn : ProgressColumn
     {
         public override IRenderable Render(RenderOptions options, ProgressTask task, TimeSpan deltaTime)
         {
-            var remaining = task.RemainingTime;
+            if (task.IsFinished)
+                return new Markup("[grey]eta 00:00[/]");
 
-            if (remaining == null || remaining.Value < TimeSpan.Zero)
+            var remaining = task.State.Get<TimeSpan>("eta");
+
+            if (remaining == TimeSpan.Zero && task.Value == 0)
                 return new Markup("[grey]eta --:--[/]");
 
-            string timeText = remaining.Value.TotalHours >= 1
-                ? remaining.Value.ToString(@"hh\:mm\:ss")
-                : remaining.Value.ToString(@"mm\:ss");
+            if (remaining <= TimeSpan.FromSeconds(2))
+                return new Markup("[yellow]finalizing...[/]");
+
+            string timeText = remaining.TotalHours >= 1
+                ? remaining.ToString(@"hh\:mm\:ss")
+                : remaining.ToString(@"mm\:ss");
 
             return new Markup($"[grey]eta {timeText}[/]");
         }

@@ -18,6 +18,8 @@ namespace v1ab.src
 
 			// Start a background smooth timer with a cancel token
 			using var cts = new CancellationTokenSource();
+			DateTime? encodingStartTime = null;
+			double lastRealPercent = 0;
 			bool isFinalEncoding = false; // Flag that VMAF selection has ended and compression itself has begun
 			double progressOffset = 0;
 			int vmafScore = useGpu ? Math.Min((int) quality, 94) : (int) quality;
@@ -30,24 +32,41 @@ namespace v1ab.src
                 var stopwatch = Stopwatch.StartNew();
 				while (!cts.Token.IsCancellationRequested)
 				{
-					await Task.Delay(250, cts.Token);
+					double rawPercent = ((stopwatch.Elapsed.TotalSeconds / estimatedDuration.TotalSeconds) * 95.0) + progressOffset;
 
-					// Calculate the percentage based on the elapsed time (maximum 95% until the process actually ends)
-					double timePercent = ((stopwatch.Elapsed.TotalSeconds / estimatedDuration.TotalSeconds) * 95.0) + progressOffset;
+					// Smooth asymptotic slowdown after 90% up to 99.5% so the bar never hits a hard wall
+					double smoothPercent = rawPercent <= 90.0
+						? rawPercent
+						: 90.0 + 9.5 * (1.0 - Math.Exp(-(rawPercent - 90.0) / 15.0));
 
-					// After 90%, slow down smoothly up to 99% so ETA never freezes or explodes
-					if (timePercent > 90.0)
-						timePercent = 90.0 + (9.0 * (1.0 - Math.Exp(-(timePercent - 90.0) / 15.0)));
-
-                    if (timePercent > progressTask.Value && progressTask.Value < 99.0)
+					if (smoothPercent > progressTask.Value && progressTask.Value < 99.5)
 					{
-						progressTask.Value = Math.Min(99.0, timePercent);
+						progressTask.Value = Math.Min(99.5, smoothPercent);
 
 						if (isFinalEncoding)
 							TaskbarProgress.SetValue(progressTask.Value);
 						else
 							TaskbarProgress.SetState(TaskbarState.Indeterminate);
 					}
+
+					// Calculate honest ETA
+					TimeSpan remaining;
+					if (isFinalEncoding && encodingStartTime.HasValue && lastRealPercent >= 2.0)
+					{
+						// Estimate from actual encoding speed once we have at least 2% progress
+						double encodeElapsed = (DateTime.UtcNow - encodingStartTime.Value).TotalSeconds;
+						double totalEncodeEst = encodeElapsed * (100.0 / lastRealPercent);
+						remaining = TimeSpan.FromSeconds(Math.Max(0, totalEncodeEst - encodeElapsed));
+                    }
+					else
+					{
+                        // Fall back to our self-learned total estimate
+						remaining = estimatedDuration - stopwatch.Elapsed;
+                    }
+
+					progressTask.State.Update<TimeSpan>("eta", _ => remaining);
+
+                    await Task.Delay(250, cts.Token);
 				}
 			}, cts.Token);
 
@@ -104,6 +123,7 @@ namespace v1ab.src
 				var match = percentRegex.Match(line);
 				if (match.Success && double.TryParse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out double percent))
 				{
+					encodingStartTime ??= DateTime.Now;
 					if (isFinalEncoding)
 					{
 						progressTask.Description = $"[cyan]Encoding...[/] {taskTitle}";
@@ -114,6 +134,7 @@ namespace v1ab.src
 							progressTask.Value = Math.Min(99.0, percent);
 							TaskbarProgress.SetValue(progressTask.Value);
 						}
+						lastRealPercent = percent;
 					}
 				}
 				else if (line.Contains("encoding sample", StringComparison.OrdinalIgnoreCase))
@@ -125,6 +146,7 @@ namespace v1ab.src
 				{
 					// ab-av1 moved from samples to final compression of the entire file
 					isFinalEncoding = true;
+					encodingStartTime = DateTime.Now;
 					progressTask.Description = $"[cyan]Encoding...[/] {taskTitle}";
 				}
 			}
@@ -156,18 +178,21 @@ namespace v1ab.src
 				progressTask.Description = $"[green]Done![/] {taskTitle}";
 				TaskbarProgress.SetValue(100);
 				TelemetryService.RecordSample(info, hardwareName, useGpu, quality, totalStopwatch.Elapsed.TotalSeconds);
+				progressTask.State.Update<TimeSpan>("eta", _ => TimeSpan.Zero);
 			}
 			else if (alreadyOptimal)
 			{
 				progressTask.Value = 100;
 				progressTask.Description = $"[yellow]Skipped (Optimal)[/] {taskTitle}";
 				TaskbarProgress.SetState(TaskbarState.Paused);
-			}
+                progressTask.State.Update<TimeSpan>("eta", _ => TimeSpan.Zero);
+            }
 			else
 			{
 				progressTask.Description = $"[red]Failed![/] {taskTitle}";
 				TaskbarProgress.SetState(TaskbarState.Error);
-			}
+                progressTask.State.Update<TimeSpan>("eta", _ => TimeSpan.Zero);
+            }
 
 			if (success && newSize > 0 && delSrc)
 			{
