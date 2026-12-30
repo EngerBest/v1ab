@@ -64,6 +64,7 @@ Instead of static presets (which blur the picture on some videos and create gian
 - [ ] Support for command line arguments (CLI flags)
 - [x] Ability to adjust the level of compression quality (VMAF)
 - [x] Automatic GitHub Releases update checker
+- [ ] Command palette
 
 ---
 
@@ -164,6 +165,7 @@ Thanks for your help in testing and finding bugs:
 - [ ] Поддержка аргументов командной строки (CLI-флаги)
 - [x] Возможность настройки уровня качества сжатия (VMAF)
 - [x] Автоматическая проверка обновлений через GitHub Releases
+- [ ] Палитра команд
 
 ---
 
