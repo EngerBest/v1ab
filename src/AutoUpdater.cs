@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json;
 using Spectre.Console;
@@ -44,11 +45,13 @@ namespace v1ab.src
                 if (latestVersion <= cleanCurrent)
                     return; // Latest version installed
 
-                // We are looking for “v1ab.exe” among the attached release files
+                // Look for the release .zip archive among attached assets
                 string? downloadUrl = null;
                 foreach (var asset in root.GetProperty("assets").EnumerateArray())
                 {
-                    if (asset.GetProperty("name").GetString()?.Equals("v1ab.exe", StringComparison.OrdinalIgnoreCase) == true)
+                    string? assetName = asset.GetProperty("name").GetString();
+                    if (assetName?.StartsWith("v1ab-", StringComparison.OrdinalIgnoreCase) == true &&
+                        assetName?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true)
                     {
                         downloadUrl = asset.GetProperty("browser_download_url").GetString();
                         break;
@@ -63,6 +66,7 @@ namespace v1ab.src
                     return;
 
                 string tempNewExe = currentExePath + ".new";
+                string tempZipPath = currentExePath + ".zip";
 
                 await AnsiConsole.Progress()
                     .Columns(
@@ -89,7 +93,7 @@ namespace v1ab.src
                         task.MaxValue = response.Content.Headers.ContentLength ?? 15_000_000;
 
                         await using var contentStream = await response.Content.ReadAsStreamAsync();
-                        await using var fileStream = new FileStream(tempNewExe, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
+                        await using var fileStream = new FileStream(tempZipPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true);
 
                         byte[] buffer = new byte[8192];
                         int bytesRead;
@@ -103,6 +107,24 @@ namespace v1ab.src
                         task.Value = task.MaxValue;
                         task.StopTask();
                     });
+
+                bool extracted = false;
+                using (var archive = ZipFile.OpenRead(tempZipPath))
+                {
+                    foreach (var entry in archive.Entries)
+                    {
+                        if (entry.Name.Equals("v1ab.exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            entry.ExtractToFile(tempNewExe, overwrite: true);
+                            extracted = true;
+                            break; // Found and extracted, no need to check remaining files
+                        }
+                    }
+                } // Here archive is closed and unlocked!
+
+                // Delete used archive
+                File.Delete(tempZipPath);
+                if (!extracted) return;
 
                 // Replacing the running .exe
                 File.Move(currentExePath, oldExePath, overwrite: true);
@@ -124,7 +146,12 @@ namespace v1ab.src
             }
             catch
             {
-                // If there is no Internet, GitHub is inaccessible or there are no releases yet - quietly ignore and move on
+                string tempZipPath = currentExePath + ".zip";
+                if (File.Exists(tempZipPath))
+                {
+                    try { File.Delete(tempZipPath); }
+                    catch { }
+                }
             }
         }
     }

@@ -6,6 +6,8 @@ namespace v1ab.src
     {
         // null = user hasn't been asked yet; true = allowed; false = declined
         public bool? AllowTelemetry { get; set; } = null;
+
+        public bool? ContextMenuAdded { get; set; } = null;
     }
 
     public static class AppConfig
