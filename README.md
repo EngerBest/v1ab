@@ -31,12 +31,13 @@ Instead of static presets (which blur the picture on some videos and create gian
 * If the user has selected the **`.mp4`** container, the program checks the audio codec in advance: compatible formats (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) are copied directly, and incompatible ones (`PCM`, `FLAC`, `Vorbis`) are automatically recoded to `AAC`.
 * If a track contains technical data (`tmcd`) it will not be allowed to be copied to avoid encoding errors
 
-### 4. 📂 Batch processing and Drag-and-Drop
+### 4. 📂 Batch processing, Drag-and-Drop & Context Menu
 * Supports dragging and dropping a single file, a group of files, or an entire folder (including all nested subfolders) directly onto the `v1ab.exe` icon.
+* **Windows Explorer Context Menu:** Optional one-time setup adds a **"Compress with v1ab"** action directly to the Windows right-click menu for video files, folders, and folder backgrounds (`HKEY_CURRENT_USER`, no admin rights required). Automatically updates the executable path if you move the app folder.
 * Automatically skips already compressed files (`*_compressed`), protecting the library from re-encoding.
 
 ### 5. 📊 Interactive TUI interface and analytics
-* **Processing plan:** Before starting, displays a table with a list of all found files, their resolution, duration, audio codec and selected engine.
+* **Processing plan:** Before starting, displays a table with a list of all found files, their resolution, duration, audio codec, selected engine, and a **`TOTAL`** summary row with combined duration and total estimated processing time for batch queues.
 * **Hybrid progress bar:** Combines a smooth time prediction timer with real data from the encoder logs, displaying the current stage (`Quality selection` -> `Encoding`).
 * **Safe replacement of sources:** At the user's request, deletes the originals **only after** successful verification of the output file and renames the compressed video to the original name.
 * **Final summary:** At the end of the work, it shows a table with the exact size of “Before”, “After” and the total amount of space saved.
@@ -69,16 +70,18 @@ Instead of static presets (which blur the picture on some videos and create gian
 ---
 
 ## 🚀 How to use
-
-1. **Launch via Drag-and-Drop (recommended):**
-   Drag the desired video files or video folder with the mouse directly to `v1ab.exe`.
-2. **Launch by double click:**
+1. **Launch via Windows Context Menu (fastest):**
+   Right-click any video file, folder, or empty folder background in Windows Explorer and select **Compress with v1ab** *(available after enabling during first-time setup)*.
+2. **Launch via Drag-and-Drop:**
+   Drag the desired video files or video folder with the mouse directly onto `v1ab.exe`.
+3. **Launch by double click:**
    Run `v1ab.exe` and paste the path to the file or folder into the console.
-3. Use the arrow keys on your keyboard to select:
-   * Compression mode (`Auto`, `Speed` or `Quality`).
+4. Use the arrow keys on your keyboard to select:
+   * Compression mode (`Auto`, `Speed`, or `Quality`).
+   * Target VMAF quality (`High`, `Balanced`, or `Compact`).
    * Output container (`.mkv` or `.mp4`).
    * Whether to delete source files after successful compression (`y/n`).
-4. Check the plan table and press any key to start.
+5. Review the plan table (and optionally override quality for specific files) to start encoding.
 
 ## 💾 Installation
 
@@ -132,12 +135,13 @@ Thanks for your help in testing and finding bugs:
 * Если пользователь выбрал контейнер **`.mp4`**, программа заранее проверяет кодек звука: совместимые форматы (`AAC`, `MP3`, `AC3`, `EAC3`, `Opus`) копируются напрямую, а несовместимые (`PCM`, `FLAC`, `Vorbis`) автоматически перекодируются в `AAC`.
 * Если дорожка содержит технические данные (`tmcd`) то она не будет допущена к копированию во избежание ошибок кодирования
 
-### 4. 📂 Пакетная обработка и Drag-and-Drop
+### 4. 📂 Пакетная обработка, Drag-and-Drop и контекстное меню
 * Поддерживает перетаскивание одного файла, группы файлов или целой папки (включая все вложенные подпапки) прямо на иконку `v1ab.exe`.
+* **Интеграция в контекстное меню Windows:** Одноразовая настройка при первом запуске позволяет добавить пункт **«Compress with v1ab»** в меню ПКМ Проводника для видеофайлов, папок и фона папки (`HKEY_CURRENT_USER`, без прав администратора). Автоматически обновляет путь в реестре при переносе папки с программой.
 * Автоматически пропускает уже сжатые файлы (`*_compressed`), защищая библиотеку от повторного перекодирования.
 
 ### 5. 📊 Интерактивный TUI-интерфейс и аналитика
-* **План обработки:** Перед стартом выводит таблицу со списком всех найденных файлов, их разрешением, длительностью, аудиокодеком и выбранным движком.
+* **План обработки:** Перед стартом выводит таблицу со списком всех найденных файлов, их разрешением, длительностью, аудиокодеком, выбранным движком, а при пакетной обработке — строку **`TOTAL`** с общей длительностью и суммарным расчётным временем сжатия всей очереди.
 * **Гибридный прогресс-бар:** Комбинирует плавный таймер прогноза времени с реальными данными из логов кодировщика, отображая текущий этап (`Quality selection` -> `Encoding`).
 * **Безопасная замена исходников:** По желанию пользователя удаляет оригиналы **только после** успешной проверки выходного файла и переименовывает сжатое видео в исходное имя.
 * **Итоговая сводка:** В конце работы показывает таблицу с точным размером «До», «После» и суммарным объёмом сэкономленного места.
@@ -170,16 +174,18 @@ Thanks for your help in testing and finding bugs:
 ---
 
 ## 🚀 Как пользоваться
-
-1. **Запуск через Drag-and-Drop (рекомендуемый):**
-   Перетащите нужные видеофайлы или папку с видео, мышкой прямо на `v1ab.exe`.
-2. **Запуск двойным кликом:**
+1. **Запуск через контекстное меню Windows (самый быстрый):**
+   Нажмите ПКМ по любому видеофайлу, папке или пустому месту внутри папки в Проводнике и выберите **Compress with v1ab** *(если включено при первой настройке)*.
+2. **Запуск через Drag-and-Drop:**
+   Перетащите нужные видеофайлы или папку с видео мышкой прямо на `v1ab.exe`.
+3. **Запуск двойным кликом:**
    Запустите `v1ab.exe` и вставьте путь к файлу или папке в консоль.
-3. Выберите стрелками на клавиатуре:
+4. Выберите стрелками на клавиатуре:
    * Режим сжатия (`Auto`, `Speed` или `Quality`).
+   * Целевое качество VMAF (`High`, `Balanced` или `Compact`).
    * Выходной контейнер (`.mkv` или `.mp4`).
    * Нужно ли удалить исходные файлы после успешного сжатия (`y/n`).
-4. Проверьте таблицу плана и нажмите любую клавишу для старта.
+5. Проверьте таблицу плана (при необходимости переопределите качество для отдельных файлов) и запустите сжатие.
 
 ## 💾 Установка
 
