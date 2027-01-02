@@ -2,7 +2,7 @@
 using FFMpegCore;
 using System.Text;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     class Program
     {

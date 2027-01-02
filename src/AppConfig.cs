@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     public class ConfigData
     {

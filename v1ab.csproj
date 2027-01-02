@@ -26,4 +26,10 @@
     <Content Include="icon.ico" />
   </ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Src\Models\" />
+	  <Folder Include="Src\Controllers\" />
+	  <Folder Include="Src\Views\" />
+	</ItemGroup>
+
 </Project>

@@ -2,7 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     public class WeightRecord
     {

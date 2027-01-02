@@ -2,7 +2,7 @@
 using Spectre.Console.Rendering;
 using System.Diagnostics;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     public static class MenuUtils
     {

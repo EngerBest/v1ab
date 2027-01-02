@@ -1,4 +1,4 @@
-﻿namespace v1ab.src
+﻿namespace v1ab.Src
 {
     public enum EncodeMode { Auto, SpeedGpu, QualityCpu }
 

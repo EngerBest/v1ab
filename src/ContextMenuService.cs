@@ -1,6 +1,6 @@
 ﻿using Microsoft.Win32;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     public static class ContextMenuService
     {

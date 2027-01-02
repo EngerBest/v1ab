@@ -1,7 +1,7 @@
 ﻿using FFMpegCore;
 using Microsoft.Win32;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     public record VideoInfo(string FilePath, TimeSpan Duration, long SizeBytes, int Width, int Height, string AudioCodec, double Fps);
 

@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace v1ab.src
+namespace v1ab.Src
 {
     public enum TaskbarState
     {
